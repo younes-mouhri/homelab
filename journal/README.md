@@ -32,4 +32,26 @@ I'll separate the tests. First I'll check residence Ethernet using just the lapt
 
 After installing Proxmox, I'll try the dashboard and SSH from Windows, reboot the ThinkPad into Fedora, and repeat. Then I'll reboot the host and check that I can get back in with the residence uplink disconnected.
 
-**Next entry** · Record the [wired baseline](../docs/residence-network.md) and the first decision it changes.
+**Original next step** · Record the [wired baseline](../docs/residence-network.md). I ended up checking the laptop first.
+
+## The subnet was already taken
+
+**002 · 23 December 2026 · Design change before installation**
+
+I was so focused on what the network in my building might block that I almost missed a problem on my own laptop.
+
+### What changed my mind
+
+I had a private `/24` in mind for the cable between my ThinkPad and the Tiny. When I ran `ipconfig /all`, I found that VMware's VMnet1 was already using that entire prefix. VMnet8 had a second `/24`. Both adapters were up, even though the laptop had no physical Ethernet adapter connected.
+
+I could have picked a different host address and still had the same problem. Windows would have two connected routes for the same subnet, one towards VMware and one towards the cable. I caught the overlap on paper before I configured the link.
+
+### Decision
+
+I'll leave VMware alone and pick a separate `/30` after checking the routes in Windows and Fedora. A smaller subnet fits the two endpoints. What prevents the conflict is choosing a range that doesn't overlap.
+
+I also changed the order of the tests from entry 001. The Tiny already has an Ethernet port, so I can check the wall jack under Windows before I borrow or buy an adapter for the ThinkPad.
+
+### What would count as a fix?
+
+With the cable connected directly to the Tiny, the laptop should select the wired interface for the management address. I'll verify that I can open the dashboard and a fresh SSH session from each OS, then repeat after a host reboot. Those checks are still pending.
