@@ -12,7 +12,7 @@ In Packet Tracer and my [college networking labs](https://github.com/younes-mouh
 
 **Can I break my lab network and still get back into Proxmox from my ThinkPad to fix it?**
 
-> **Current status** · Hardware baseline recorded. Residence Ethernet and Proxmox installation are next.
+> **Current status** · I checked my ThinkPad's network settings and caught a [subnet overlap](./journal/README.md#the-subnet-was-already-taken) before installing Proxmox. The wall jack is still untested.
 
 ## What's on my desk
 
@@ -27,11 +27,13 @@ In Packet Tracer and my [college networking labs](https://github.com/younes-mouh
 
 ## First design · Keep management independent
 
-I'll start offline. The plan is to connect the ThinkPad directly to the M90q over Ethernet, with a static IP on each end. Two Debian VMs will share a separate virtual bridge with no physical uplink.
+My first choice of management subnet was already in use by VMware on my laptop. I'm planning a separate `/30` for the direct cable. Its two usable addresses are enough for the ThinkPad and the M90q.
+
+My residence prohibits personal wireless routers and access points. I'll keep the server offline for the first experiment, with connection sharing disabled on the ThinkPad. Two Debian VMs will share a virtual bridge with no physical uplink.
 
 ```mermaid
 flowchart TB
-    laptop["ThinkPad · Windows 11 / Fedora"] -->|"Direct Ethernet · Web UI and SSH"| mgmt
+    laptop["ThinkPad · Windows 11 / Fedora"] -->|"Proposed Ethernet /30 · Web UI and SSH"| mgmt
     subgraph host["M90q · Proposed Proxmox VE host"]
         mgmt["vmbr0 · Management"]
         subgraph lab["Isolated lab"]
@@ -61,8 +63,10 @@ I'll use Wireshark to compare captures from the isolated lab bridge. In the [lab
 ## Where I want to take it
 
 - [x] Buy the server and record the hardware baseline.
-- [ ] Check residence connectivity and test local access from both Windows and Fedora.
-- [ ] Install Proxmox VE and verify management access after a reboot.
+- [x] Record the ThinkPad's Windows Wi-Fi and VMware configuration.
+- [ ] Test the wall jack with the M90q under Windows.
+- [ ] Check both operating systems for overlapping routes and arrange an Ethernet adapter for the ThinkPad.
+- [ ] Install Proxmox VE and verify management access from Windows and Fedora after a host reboot.
 - [ ] Run the DHCP experiment and document the recovery.
 - [ ] Test firewall rules between the lab and a separate services network.
 - [ ] Set up backups and restore a VM from scratch.
