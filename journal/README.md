@@ -55,3 +55,28 @@ I also changed the order of the tests from entry 001. The Tiny already has an Et
 ### What would count as a fix?
 
 With the cable connected directly to the Tiny, the laptop should select the wired interface for the management address. I'll verify that I can open the dashboard and a fresh SSH session from each OS, then repeat after a host reboot. Those checks are still pending.
+
+## One SSD, two storage entries
+
+**003 · 25 December 2026 · First look at Linux storage**
+
+I bought the Tiny with one 256 GB SSD. When Proxmox showed me `local` and `local-lvm`, I figured they were two partitions. So I opened the shell on `pve01` to see where my first Debian VM would actually live.
+
+`lsblk` and `pvs` led me to one partition, `/dev/nvme0n1p3`. Linux's Logical Volume Manager (LVM) uses it as a **physical volume**. Its space goes into a **volume group** called `pve`, which I can divide into **logical volumes**.
+
+```mermaid
+flowchart TD
+    P["NVMe partition 3"] --> G["pve · 237.47 GiB"]
+    G --> R["root · 69.4 GiB"]
+    G --> S["swap · 8 GiB"]
+    G --> D["data · 141.2 GiB thin pool"]
+    R --> L["local · /var/lib/vz"]
+    D --> V["local-lvm · VM disks and containers"]
+```
+
+`vgs` showed 16 GiB still unallocated. I checked `lvs`, `df -h` and `/etc/pve/storage.cfg` to connect the diagram to the dashboard.
+
+- **Debian installer** — I'll upload the ISO to `local`, a directory that shares space with Proxmox itself.
+- **Debian VM** — I'll create its disk on `local-lvm`. Thin provisioning means a 100 GB virtual disk with 15 GB written to fresh blocks uses roughly 15 GB of pool space.
+
+**What clicked for me** — I could back up the VM to `local` and still lose both copies if the SSD dies. I'll need a copy on another device and a test restore.
